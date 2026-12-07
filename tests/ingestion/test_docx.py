@@ -141,6 +141,40 @@ def test_table_of_contents_is_skipped(tmp_path: Path) -> None:
     assert [(b.section, b.text) for b in blocks] == [("Terms", "body")]
 
 
+def test_table_rows_keep_position_and_section(tmp_path: Path) -> None:
+    d = docx.Document()
+    d.add_heading("Prices", level=1)
+    d.add_paragraph("before")
+    table = d.add_table(rows=2, cols=3)
+    for i, text in enumerate(["Plan", "Price", "Users", "Pro", "20", "5"]):
+        table.cell(i // 3, i % 3).text = text
+    d.add_paragraph("after")
+
+    _, blocks = parse_docx(save(d, tmp_path / "a.docx"))
+
+    assert [(b.section, b.text) for b in blocks] == [
+        ("Prices", "before"),
+        ("Prices", "Plan: Pro; Price: 20; Users: 5"),
+        ("Prices", "after"),
+    ]
+
+
+def test_merged_cells(tmp_path: Path) -> None:
+    d = docx.Document()
+    table = d.add_table(rows=3, cols=3)
+    for i, text in enumerate(["Team", "Name", "Role", "", "Ann", "dev", "", "", ""]):
+        table.cell(i // 3, i % 3).text = text
+    table.cell(1, 0).merge(table.cell(2, 0)).text = "Core"
+    table.cell(2, 1).merge(table.cell(2, 2)).text = "vacant"
+
+    _, blocks = parse_docx(save(d, tmp_path / "a.docx"))
+
+    assert [b.text for b in blocks] == [
+        "Team: Core; Name: Ann; Role: dev",
+        "Team: Core; Name: vacant",
+    ]
+
+
 def test_document_without_text_is_an_error(tmp_path: Path) -> None:
     path = save(docx.Document(), tmp_path / "empty.docx")
 

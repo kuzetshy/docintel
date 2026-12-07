@@ -92,6 +92,88 @@ def test_tightly_set_words_stay_separate(tmp_path: Path) -> None:
     assert [b.text for b in blocks] == ["risk management framework"]
 
 
+def add_table(pdf: FPDF, rows: list[list[str]]) -> None:
+    with pdf.table(first_row_as_headings=False) as table:
+        for cells in rows:
+            row = table.row()
+            for cell in cells:
+                row.cell(cell)
+
+
+def test_table_rows_keep_position_and_are_read_once(tmp_path: Path) -> None:
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    pdf.add_page()
+    pdf.cell(text="before", new_x="LMARGIN", new_y="NEXT")
+    add_table(
+        pdf, [["Plan", "Price", "Users"], ["Basic", "10", "1"], ["Pro", "20", "5"]]
+    )
+    pdf.cell(text="after", new_x="LMARGIN", new_y="NEXT")
+    path = tmp_path / "a.pdf"
+    pdf.output(str(path))
+
+    _, blocks = parse_pdf(path)
+
+    assert [b.text for b in blocks] == [
+        "before",
+        "Plan: Basic; Price: 10; Users: 1",
+        "Plan: Pro; Price: 20; Users: 5",
+        "after",
+    ]
+
+
+def test_similar_table_rows_are_not_taken_for_headers(tmp_path: Path) -> None:
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    for number in range(1, 5):
+        pdf.add_page()
+        add_table(pdf, [[f"Item {number}", "10"], [f"Total {number}", "20"]])
+    path = tmp_path / "a.pdf"
+    pdf.output(str(path))
+
+    _, blocks = parse_pdf(path)
+
+    assert len(blocks) == 8
+
+
+def test_table_continued_on_next_page_keeps_column_names(tmp_path: Path) -> None:
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    pdf.add_page()
+    add_table(pdf, [["Plan", "Price", "Users"], ["Basic", "10", "1"]])
+    pdf.add_page()  # the first row has no digits, so it looks like a header
+    add_table(pdf, [["Free", "none", "one"], ["Pro", "20", "5"]])
+    pdf.add_page()
+    pdf.cell(text="Another table", new_x="LMARGIN", new_y="NEXT")
+    add_table(pdf, [["x", "1", "2"], ["y", "3", "4"]])
+    path = tmp_path / "a.pdf"
+    pdf.output(str(path))
+
+    _, blocks = parse_pdf(path)
+
+    assert [(b.page, b.text) for b in blocks] == [
+        (1, "Plan: Basic; Price: 10; Users: 1"),
+        (2, "Plan: Free; Price: none; Users: one"),
+        (2, "Plan: Pro; Price: 20; Users: 5"),
+        (3, "Another table"),
+        (3, "x | 1 | 2"),
+        (3, "y | 3 | 4"),
+    ]
+
+
+def test_framed_text_is_not_a_table(tmp_path: Path) -> None:
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    pdf.add_page()
+    pdf.cell(text="boxed note", border=1)
+    path = tmp_path / "a.pdf"
+    pdf.output(str(path))
+
+    _, blocks = parse_pdf(path)
+
+    assert [b.text for b in blocks] == ["boxed note"]
+
+
 def test_title_comes_from_metadata_or_file_name(tmp_path: Path) -> None:
     titled = make_pdf(tmp_path / "a.pdf", [["x"]], title="Annual Report")
     untitled = make_pdf(tmp_path / "b.pdf", [["x"]])
