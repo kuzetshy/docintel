@@ -65,6 +65,7 @@ installed in Dockerfile and CI, locally `brew install tesseract`). Step 7 done:
 `scripts/generate_samples.py`), one checked fact per file in
 `tests/ingestion/test_samples.py`.
 Week 2 done: 20 documents (MD, TXT, PDF, scans, DOCX) load without errors.
-Known issues: no README yet; a chunk from a short PDF may span many pages, so its
+README.md written (update its roadmap and limitations with each feature).
+Known issues: a chunk from a short PDF may span many pages, so its
 page range is wide; very bad scans are indexed as garbage without an error.
 Next (week 3): hybrid search (vector + BM25), reranking, better citations, refusal.
