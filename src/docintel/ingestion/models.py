@@ -24,7 +24,7 @@ class Document(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    id: str = Field(description="SHA-256 of the content: same content, same id.")
+    id: str = Field(description="SHA-256 of the file: same content, same id.")
     title: str
     source: str = Field(description="Where the document came from (file name).")
     blocks: tuple[Block, ...]

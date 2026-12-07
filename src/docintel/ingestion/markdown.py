@@ -1,5 +1,7 @@
 """Parse Markdown and plain text into blocks."""
 
+from pathlib import Path
+
 from docintel.ingestion.models import Block
 
 
@@ -26,3 +28,8 @@ def parse_blocks(text: str) -> tuple[Block, ...]:
         else:
             blocks.append(Block(text=line, section=section))
     return tuple(blocks)
+
+
+def parse_text_file(path: Path) -> tuple[str | None, tuple[Block, ...]]:
+    text = path.read_text(encoding="utf-8")
+    return parse_title(text), parse_blocks(text)
