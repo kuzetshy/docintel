@@ -14,6 +14,9 @@ class Block(BaseModel):
 
     text: str = Field(min_length=1)
     section: str | None = Field(default=None, description="Heading it belongs to.")
+    page: int | None = Field(
+        default=None, ge=1, description="Page number, for formats that have pages."
+    )
 
 
 class Document(BaseModel):
@@ -37,5 +40,8 @@ class Chunk(BaseModel):
     title: str
     source: str
     section: str | None = Field(description="Heading the chunk belongs to, if any.")
+    # A chunk may start on one page and end on the next.
+    page_start: int | None = None
+    page_end: int | None = None
     index: int = Field(ge=0)
     text: str

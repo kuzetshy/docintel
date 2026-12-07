@@ -24,8 +24,12 @@ def format_sources(hits: Sequence[ScoredChunk]) -> str:
     blocks = []
     for number, hit in enumerate(hits, start=1):
         chunk = hit.chunk
-        where = f"{chunk.title}, {chunk.section}" if chunk.section else chunk.title
-        blocks.append(f"[{number}] {where}\n{chunk.text}")
+        where = [chunk.title]
+        if chunk.section:
+            where.append(chunk.section)
+        if chunk.page_start:
+            where.append(f"page {chunk.page_start}")
+        blocks.append(f"[{number}] {', '.join(where)}\n{chunk.text}")
     return "\n\n".join(blocks)
 
 

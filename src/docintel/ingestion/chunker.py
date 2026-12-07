@@ -15,7 +15,7 @@ Parsing file formats into blocks happens before this step (see `loader.py`).
 import uuid
 from itertools import groupby
 
-from docintel.ingestion.models import Chunk, Document
+from docintel.ingestion.models import Block, Chunk, Document
 
 # Fixed namespace: the same source, content and index always give the same id.
 _CHUNK_NAMESPACE = uuid.UUID("6f1c2b1e-6b8f-4b55-9a51-3d3f6c1f0a10")
@@ -36,29 +36,39 @@ def _split_long_line(line: str, size: int) -> list[str]:
     return pieces
 
 
-def _pack(lines: list[str], size: int, overlap: int) -> list[str]:
-    """Pack lines into chunks of at most `size` characters with overlap."""
-    units: list[str] = []
-    for line in lines:
-        units.extend(_split_long_line(line, size) if len(line) > size else [line])
+def _joined_length(blocks: list[Block]) -> int:
+    return len("\n".join(b.text for b in blocks))
 
-    chunks: list[str] = []
-    current: list[str] = []
+
+def _pack(blocks: list[Block], size: int, overlap: int) -> list[list[Block]]:
+    """Group blocks into chunks of at most `size` characters with overlap."""
+    units: list[Block] = []
+    for block in blocks:
+        if len(block.text) > size:
+            units.extend(
+                block.model_copy(update={"text": piece})
+                for piece in _split_long_line(block.text, size)
+            )
+        else:
+            units.append(block)
+
+    chunks: list[list[Block]] = []
+    current: list[Block] = []
     for unit in units:
-        if current and len("\n".join([*current, unit])) > size:
-            chunks.append("\n".join(current))
-            # Carry trailing lines over as overlap, if they leave room.
-            carried: list[str] = []
+        if current and _joined_length([*current, unit]) > size:
+            chunks.append(current)
+            # Carry trailing blocks over as overlap, if they leave room.
+            carried: list[Block] = []
             for previous in reversed(current):
-                if len("\n".join([previous, *carried, unit])) > size:
+                if _joined_length([previous, *carried, unit]) > size:
                     break
-                if len("\n".join([previous, *carried])) > overlap:
+                if _joined_length([previous, *carried]) > overlap:
                     break
                 carried.insert(0, previous)
             current = carried
         current.append(unit)
     if current:
-        chunks.append("\n".join(current))
+        chunks.append(current)
     return chunks
 
 
@@ -77,7 +87,7 @@ def chunk_document(
 
     chunks: list[Chunk] = []
     for section, blocks in groupby(document.blocks, key=lambda b: b.section):
-        for text in _pack([b.text for b in blocks], size, overlap):
+        for packed in _pack(list(blocks), size, overlap):
             index = len(chunks)
             chunks.append(
                 Chunk(
@@ -86,8 +96,10 @@ def chunk_document(
                     title=document.title,
                     source=document.source,
                     section=section,
+                    page_start=packed[0].page,
+                    page_end=packed[-1].page,
                     index=index,
-                    text=text,
+                    text="\n".join(b.text for b in packed),
                 )
             )
     return chunks

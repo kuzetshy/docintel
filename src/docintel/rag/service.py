@@ -27,6 +27,8 @@ class Citation(BaseModel):
     number: int = Field(description="The [n] used in the answer text.")
     title: str
     section: str | None
+    page_start: int | None = None
+    page_end: int | None = None
     source: str
     chunk_index: int
     score: float
@@ -65,6 +67,8 @@ def _citation(number: int, hit: ScoredChunk) -> Citation:
         number=number,
         title=chunk.title,
         section=chunk.section,
+        page_start=chunk.page_start,
+        page_end=chunk.page_end,
         source=chunk.source,
         chunk_index=chunk.index,
         score=round(hit.score, 4),

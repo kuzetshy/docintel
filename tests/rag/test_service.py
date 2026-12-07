@@ -2,7 +2,7 @@ import pytest
 
 from docintel.ingestion.chunker import chunk_document
 from docintel.ingestion.markdown import parse_blocks
-from docintel.ingestion.models import Document
+from docintel.ingestion.models import Block, Document
 from docintel.llm.fake import FakeChatModel, FakeEmbedder
 from docintel.rag.prompt import NOT_FOUND_MARKER, SYSTEM_PROMPT
 from docintel.rag.service import NOT_FOUND_ANSWER, RagService, cited_numbers
@@ -72,6 +72,20 @@ async def test_answer_with_citation(store: VectorStore) -> None:
     prompt = chat.calls[0][0].content
     assert "[1] GDPR, Article 5: Principles" in prompt
     assert prompt.endswith(f"Question: {FACT}")
+
+
+async def test_citation_and_prompt_carry_the_page(store: VectorStore) -> None:
+    service, chat = await service_with_fact(store, ["Yes [1]."])
+    document = Document(
+        id="r", title="Report", source="r.pdf", blocks=(Block(text="Profit", page=7),)
+    )
+    chunks = chunk_document(document)
+    await store.replace_source("r.pdf", chunks, EMBEDDER.embed_documents(["Profit"]))
+
+    answer = await service.ask("Profit")
+
+    assert (answer.citations[0].page_start, answer.citations[0].page_end) == (7, 7)
+    assert "[1] Report, page 7\n" in chat.calls[0][0].content
 
 
 async def test_llm_not_found_marker_becomes_not_found(store: VectorStore) -> None:
