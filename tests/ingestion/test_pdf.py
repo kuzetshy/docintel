@@ -5,7 +5,7 @@ from fpdf import FPDF
 
 from docintel.ingestion.chunker import chunk_document
 from docintel.ingestion.errors import DocumentLoadError
-from docintel.ingestion.loader import load_directory, load_document
+from docintel.ingestion.loader import load_document
 from docintel.ingestion.pdf import parse_pdf
 
 
@@ -210,9 +210,3 @@ def test_password_protected_pdf_is_an_error(tmp_path: Path) -> None:
 
     with pytest.raises(DocumentLoadError, match=r"locked\.pdf: damaged or password"):
         load_document(path)
-
-
-def test_load_directory_accepts_uppercase_extension(tmp_path: Path) -> None:
-    make_pdf(tmp_path / "A.PDF", [["text"]])
-
-    assert [d.source for d in load_directory(tmp_path)] == ["A.PDF"]

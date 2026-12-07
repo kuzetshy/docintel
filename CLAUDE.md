@@ -57,7 +57,7 @@ pdfplumber (`ingestion/pdf.py`), page_start/page_end in chunks and citations;
 scans and damaged files raise DocumentLoadError. Step 3 done: DOCX via
 python-docx (`ingestion/docx.py`), section = heading path, parsers registered in
 `loader.PARSERS`. Step 4 done: tables (`ingestion/tables.py`), one line per row
-labelled with column names; in PDF only ruled tables. Next steps: 5 per-file error report,
-6 OCR (Tesseract), 7 set of 20 documents.
+labelled with column names; in PDF only ruled tables. Step 5 done:
+broken files are skipped and listed in IngestReport, CLI exits 1. Next steps: 6 OCR (Tesseract), 7 set of 20 documents.
 Week 2 goal: ingestion of PDF/DOCX, tables, OCR, metadata; 20 documents
 load without errors. Consider a README quickstart.

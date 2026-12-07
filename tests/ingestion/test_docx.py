@@ -10,7 +10,7 @@ from docx.oxml.ns import nsdecls
 
 from docintel.ingestion.docx import parse_docx
 from docintel.ingestion.errors import DocumentLoadError
-from docintel.ingestion.loader import load_directory, load_document
+from docintel.ingestion.loader import load_document
 
 
 def save(document: WordDocument, path: Path) -> Path:
@@ -201,12 +201,3 @@ def test_docx_with_broken_xml_is_an_error(tmp_path: Path) -> None:
 
     with pytest.raises(DocumentLoadError, match=r"bad\.docx: damaged"):
         load_document(path)
-
-
-def test_load_directory_skips_word_lock_files(tmp_path: Path) -> None:
-    d = docx.Document()
-    d.add_paragraph("body")
-    save(d, tmp_path / "a.docx")
-    (tmp_path / "~$a.docx").write_bytes(b"lock")
-
-    assert [x.source for x in load_directory(tmp_path)] == ["a.docx"]

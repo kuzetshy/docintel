@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 
 from docintel.ingestion.chunker import chunk_document
-from docintel.ingestion.loader import load_directory, load_document
+from docintel.ingestion.errors import DocumentLoadError
+from docintel.ingestion.loader import list_files, load_document
 from docintel.ingestion.markdown import parse_blocks
 from docintel.ingestion.models import Document
 
@@ -84,16 +85,37 @@ def test_load_document_falls_back_to_file_name(tmp_path: Path) -> None:
     assert load_document(path).title == "plain"
 
 
-def test_load_directory_skips_unsupported_files(tmp_path: Path) -> None:
-    (tmp_path / "b.md").write_text("# B", encoding="utf-8")
-    (tmp_path / "a.txt").write_text("A", encoding="utf-8")
-    (tmp_path / "image.png").write_bytes(b"\x89PNG")
+def test_list_files_separates_supported_from_unsupported(tmp_path: Path) -> None:
+    for name in ["b.md", "a.txt", "C.PDF", "image.png", ".DS_Store", "~$open.docx"]:
+        (tmp_path / name).touch()
+    (tmp_path / "folder.md").mkdir()
 
-    assert [d.source for d in load_directory(tmp_path)] == ["a.txt", "b.md"]
+    supported, unsupported = list_files(tmp_path)
+
+    assert [p.name for p in supported] == ["C.PDF", "a.txt", "b.md"]
+    assert [p.name for p in unsupported] == ["image.png"]
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "reason"),
+    [
+        ("empty.md", b"# Only a title", "no text found"),
+        ("cp1251.txt", "привет".encode("cp1251"), "not UTF-8 text"),
+        ("photo.png", b"\x89PNG", "unsupported file type"),
+    ],
+)
+def test_unusable_files_are_errors(
+    tmp_path: Path, name: str, content: bytes, reason: str
+) -> None:
+    path = tmp_path / name
+    path.write_bytes(content)
+
+    with pytest.raises(DocumentLoadError, match=f"{name}: {reason}"):
+        load_document(path)
 
 
 def test_sample_documents_chunk_by_article() -> None:
-    docs = load_directory(SAMPLES)
+    docs = [load_document(path) for path in list_files(SAMPLES)[0]]
 
     chunks = [c for d in docs for c in chunk_document(d, size=800, overlap=120)]
 

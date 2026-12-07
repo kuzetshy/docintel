@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from docintel.ingestion.errors import DocumentLoadError
 from docintel.ingestion.models import Block
 
 
@@ -31,5 +32,8 @@ def parse_blocks(text: str) -> tuple[Block, ...]:
 
 
 def parse_text_file(path: Path) -> tuple[str | None, tuple[Block, ...]]:
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DocumentLoadError(f"{path.name}: not UTF-8 text") from exc
     return parse_title(text), parse_blocks(text)

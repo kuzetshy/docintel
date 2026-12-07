@@ -140,7 +140,5 @@ def parse_docx(path: Path) -> tuple[str | None, tuple[Block, ...]]:
         else:
             blocks.append(Block(text=text, section=section))
 
-    if not blocks:
-        raise DocumentLoadError(f"{path.name}: no text found")
     # The visible title is more reliable than metadata, which is often stale.
     return title_from_text or title or None, tuple(blocks)
