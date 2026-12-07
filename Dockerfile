@@ -26,6 +26,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---- Runtime stage: only Python and the venv, no uv, no sources ----
 FROM python:3.12.16-slim AS runtime
 
+# OCR for scanned PDFs (includes the English model).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system app && useradd --system --gid app --no-create-home app \
     && mkdir -p /app/.cache/fastembed && chown -R app:app /app/.cache
 

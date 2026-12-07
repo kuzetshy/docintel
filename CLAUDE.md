@@ -58,6 +58,8 @@ scans and damaged files raise DocumentLoadError. Step 3 done: DOCX via
 python-docx (`ingestion/docx.py`), section = heading path, parsers registered in
 `loader.PARSERS`. Step 4 done: tables (`ingestion/tables.py`), one line per row
 labelled with column names; in PDF only ruled tables. Step 5 done:
-broken files are skipped and listed in IngestReport, CLI exits 1. Next steps: 6 OCR (Tesseract), 7 set of 20 documents.
+broken files are skipped and listed in IngestReport, CLI exits 1. Step 6
+done: scanned PDF pages go through Tesseract (`ingestion/ocr.py`; system package,
+installed in Dockerfile and CI, locally `brew install tesseract`). Next: step 7 set of 20 documents.
 Week 2 goal: ingestion of PDF/DOCX, tables, OCR, metadata; 20 documents
 load without errors. Consider a README quickstart.

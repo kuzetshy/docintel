@@ -191,9 +191,9 @@ def test_chunk_records_the_pages_it_spans(tmp_path: Path) -> None:
 
 
 def test_pdf_without_text_is_an_error(tmp_path: Path) -> None:
-    path = make_pdf(tmp_path / "scan.pdf", [[]])
+    path = make_pdf(tmp_path / "blank.pdf", [[]])
 
-    with pytest.raises(DocumentLoadError, match=r"scan\.pdf: no text layer"):
+    with pytest.raises(DocumentLoadError, match=r"blank\.pdf: no text found"):
         load_document(path)
 
 

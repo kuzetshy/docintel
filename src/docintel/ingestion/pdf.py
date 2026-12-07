@@ -1,9 +1,10 @@
-"""Parse PDF files that have a text layer into blocks.
+"""Parse PDF files into blocks. Scanned pages go through OCR.
 
 A PDF stores characters with coordinates, not words or paragraphs, so lines
 and spaces are reconstructed from positions. Known limits: columns are read
 straight across, headings are not detected (blocks have no section), and only
-tables with ruled lines are recognised; others are read as plain lines.
+tables with ruled lines are recognised; others are read as plain lines. On
+scanned pages no tables are recognised.
 """
 
 import re
@@ -16,7 +17,8 @@ import pdfplumber
 from pdfplumber.page import Page
 from pdfplumber.utils.exceptions import PdfminerException
 
-from docintel.ingestion.errors import DocumentLoadError
+from docintel.ingestion import ocr
+from docintel.ingestion.errors import DocumentLoadError, OcrError
 from docintel.ingestion.models import Block
 from docintel.ingestion.tables import find_header, table_lines
 
@@ -28,6 +30,11 @@ _REPEATED_SHARE = 0.5
 _MIN_PAGES_FOR_HEADERS = 3
 # Tables whose edges differ by less than this are aligned.
 _ALIGNMENT_PT = 3.0
+# A page with a picture and fewer characters than this is treated as a scan. Not
+# zero: scanners and archives often stamp a page number over the picture.
+_MIN_TEXT_CHARS = 20
+# Keeps a poster-sized page from being rendered into gigabytes.
+_MAX_IMAGE_PX = 5000
 
 
 class _Line(NamedTuple):
@@ -64,8 +71,25 @@ def _is_inside(obj: dict[str, Any], bbox: tuple[float, float, float, float]) -> 
     return bool(left <= x <= right and top <= y <= bottom)
 
 
+def _is_scan(page: Page) -> bool:
+    text_chars = sum(1 for char in page.chars if not char["text"].isspace())
+    return bool(page.images) and text_chars < _MIN_TEXT_CHARS
+
+
+def _ocr_items(page: Page) -> list[_Item]:
+    inches = max(float(page.width), float(page.height)) / 72
+    resolution = min(ocr.DPI, _MAX_IMAGE_PX / inches)
+    image = page.to_image(resolution=resolution).original
+    lines = ocr.recognize(image)
+    # Tesseract returns lines in reading order: the index stands in for `top`.
+    return [_Line(float(index), text) for index, text in enumerate(lines)]
+
+
 def _page_items(page: Page) -> list[_Item]:
     """Text lines and tables of a page, top to bottom."""
+    if _is_scan(page):
+        return _ocr_items(page)
+
     # Rotated text (figure labels, margin stamps) comes out as garbage: drop it.
     page = page.filter(_is_horizontal)
 
@@ -157,13 +181,13 @@ def parse_pdf(path: Path) -> tuple[str | None, tuple[Block, ...]]:
             for page in pdf.pages:
                 pages.append(_page_items(page))
                 page.close()  # free the page's cached characters
+    except OcrError as exc:
+        raise DocumentLoadError(f"{path.name}: {exc}") from exc
     except PdfminerException as exc:
         raise DocumentLoadError(
             f"{path.name}: damaged or password-protected PDF"
         ) from exc
 
     blocks = tuple(_blocks(_strip_headers_and_footers(pages)))
-    if not blocks:
-        raise DocumentLoadError(f"{path.name}: no text layer, probably a scan")
     title = raw_title.strip() if isinstance(raw_title, str) else ""
     return title or None, blocks
