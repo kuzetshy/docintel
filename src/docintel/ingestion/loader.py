@@ -3,6 +3,7 @@
 import hashlib
 from pathlib import Path
 
+from docintel.ingestion.markdown import parse_blocks, parse_title
 from docintel.ingestion.models import Document
 
 SUPPORTED_SUFFIXES = {".md", ".txt"}
@@ -10,15 +11,11 @@ SUPPORTED_SUFFIXES = {".md", ".txt"}
 
 def load_document(path: Path) -> Document:
     text = path.read_text(encoding="utf-8").strip()
-    title = next(
-        (line[2:].strip() for line in text.splitlines() if line.startswith("# ")),
-        path.stem,
-    )
     return Document(
         id=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        title=title,
+        title=parse_title(text) or path.stem,
         source=path.name,
-        text=text,
+        blocks=parse_blocks(text),
     )
 
 

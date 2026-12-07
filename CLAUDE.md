@@ -50,5 +50,10 @@ idempotent re-ingest (`retrieval/store.py`), RagService with score threshold
 0.6 + NOT_FOUND marker and [n] citations (`rag/`), POST /ask. Sample data:
 GDPR Art. 5, 6, 17 and AI Act Art. 5 in `data/samples/`.
 Ruff TID251 bans provider SDK and qdrant_client imports outside their module.
-Next (week 2): ingestion of PDF/DOCX, tables, OCR, metadata; 20 documents
+Week 2 in progress. Step 1 done: every format parses into `Block`s
+(`ingestion/models.py`, Markdown in `ingestion/markdown.py`), the chunker works
+on blocks only, chunk ids include the source. Next steps: 2 text PDF + page in
+citations (pdfplumber), 3 DOCX (python-docx), 4 tables, 5 per-file error report,
+6 OCR (Tesseract), 7 set of 20 documents.
+Week 2 goal: ingestion of PDF/DOCX, tables, OCR, metadata; 20 documents
 load without errors. Consider a README quickstart.

@@ -4,13 +4,14 @@ import pytest
 
 from docintel.ingestion.chunker import chunk_document
 from docintel.ingestion.loader import load_directory, load_document
+from docintel.ingestion.markdown import parse_blocks
 from docintel.ingestion.models import Document
 
 SAMPLES = Path(__file__).parents[2] / "data" / "samples"
 
 
 def make_doc(text: str) -> Document:
-    return Document(id="doc1", title="T", source="t.md", text=text)
+    return Document(id="doc1", title="T", source="t.md", blocks=parse_blocks(text))
 
 
 def test_chunks_never_cross_sections() -> None:

@@ -1,6 +1,7 @@
 import pytest
 
 from docintel.ingestion.chunker import chunk_document
+from docintel.ingestion.markdown import parse_blocks
 from docintel.ingestion.models import Document
 from docintel.llm.fake import FakeChatModel, FakeEmbedder
 from docintel.rag.prompt import NOT_FOUND_MARKER, SYSTEM_PROMPT
@@ -20,7 +21,7 @@ async def service_with_fact(
         id="gdpr",
         title="GDPR",
         source="gdpr.md",
-        text=f"## Article 5: Principles\n{FACT}",
+        blocks=parse_blocks(f"## Article 5: Principles\n{FACT}"),
     )
     chunks = chunk_document(document)
     await store.replace_source(

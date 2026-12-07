@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from docintel.ingestion.chunker import chunk_document
+from docintel.ingestion.markdown import parse_blocks
 from docintel.ingestion.models import Document
 from docintel.ingestion.pipeline import ingest_directory
 from docintel.llm.fake import FakeEmbedder
@@ -15,7 +16,9 @@ EMBEDDER = FakeEmbedder()
 
 
 def doc(text: str, source: str = "a.md") -> Document:
-    return Document(id=f"id-{hash(text)}", title="A", source=source, text=text)
+    return Document(
+        id=f"id-{hash(text)}", title="A", source=source, blocks=parse_blocks(text)
+    )
 
 
 async def put(store: VectorStore, document: Document) -> None:
@@ -58,6 +61,13 @@ async def test_other_sources_are_untouched(store: VectorStore) -> None:
     await put(store, doc("first", source="a.md"))
     await put(store, doc("second", source="b.md"))
     await put(store, doc("first again", source="a.md"))
+
+    assert await store.count() == 2
+
+
+async def test_identical_files_do_not_overwrite_each_other(store: VectorStore) -> None:
+    await put(store, doc("same text", source="a.md"))
+    await put(store, doc("same text", source="b.md"))
 
     assert await store.count() == 2
 
