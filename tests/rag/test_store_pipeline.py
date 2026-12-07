@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pytest
@@ -79,10 +80,13 @@ async def test_replace_source_rejects_mismatched_vectors(store: VectorStore) -> 
         await store.replace_source("a.md", chunks, [])
 
 
-async def test_ingest_samples_is_idempotent(store: VectorStore) -> None:
+async def test_ingestion_is_idempotent(tmp_path: Path, store: VectorStore) -> None:
+    for name in ("eu-ai-act.md", "gdpr.md"):
+        shutil.copy(SAMPLES / name, tmp_path)
+
     async def run() -> int:
         report = await ingest_directory(
-            SAMPLES, embedder=EMBEDDER, store=store, chunk_size=800, chunk_overlap=120
+            tmp_path, embedder=EMBEDDER, store=store, chunk_size=800, chunk_overlap=120
         )
         assert report.documents == 2
         return report.chunks

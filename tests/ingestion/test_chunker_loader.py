@@ -114,12 +114,11 @@ def test_unusable_files_are_errors(
         load_document(path)
 
 
-def test_sample_documents_chunk_by_article() -> None:
-    docs = [load_document(path) for path in list_files(SAMPLES)[0]]
+def test_sample_laws_chunk_by_article() -> None:
+    docs = [load_document(SAMPLES / name) for name in ("eu-ai-act.md", "gdpr.md")]
 
     chunks = [c for d in docs for c in chunk_document(d, size=800, overlap=120)]
 
-    assert {d.source for d in docs} == {"gdpr.md", "eu-ai-act.md"}
     # Each document opens with a source/licence preface (no section), then
     # every chunk belongs to an article.
     preface = [c for c in chunks if c.section is None]

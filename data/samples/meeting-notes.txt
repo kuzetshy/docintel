@@ -1,0 +1,4 @@
+Synthetic sample document. All names and figures are invented.
+Lumora product meeting, 9 March 2026
+Decision: the mobile app launch moves from May to September 2026.
+Reason: the offline mode failed acceptance tests.

@@ -38,7 +38,7 @@ pytest, ruff, mypy.
   (locally: `uv run python -m docintel.ingestion data/samples`)
 
 ## Current stage (update after every changes!)
-Week 1 done: `docker compose up` + ingest gives working Q&A with citations.
+Weeks 1 and 2 done. Week 1: `docker compose up` + ingest gives working Q&A with citations.
 Done: repo skeleton, ruff/mypy strict/pytest, pre-commit gitleaks, CI
 (quality, docker smoke test, secrets), Dockerfile + Compose (api, postgres,
 qdrant; Langfuse v4 stack under the `observability` profile), LLM layer
@@ -50,7 +50,7 @@ idempotent re-ingest (`retrieval/store.py`), RagService with score threshold
 0.6 + NOT_FOUND marker and [n] citations (`rag/`), POST /ask. Sample data:
 GDPR Art. 5, 6, 17 and AI Act Art. 5 in `data/samples/`.
 Ruff TID251 bans provider SDK and qdrant_client imports outside their module.
-Week 2 in progress. Step 1 done: every format parses into `Block`s
+Week 2: step 1 done: every format parses into `Block`s
 (`ingestion/models.py`, Markdown in `ingestion/markdown.py`), the chunker works
 on blocks only, chunk ids include the source. Step 2 done: text PDFs via
 pdfplumber (`ingestion/pdf.py`), page_start/page_end in chunks and citations;
@@ -60,6 +60,11 @@ python-docx (`ingestion/docx.py`), section = heading path, parsers registered in
 labelled with column names; in PDF only ruled tables. Step 5 done:
 broken files are skipped and listed in IngestReport, CLI exits 1. Step 6
 done: scanned PDF pages go through Tesseract (`ingestion/ocr.py`; system package,
-installed in Dockerfile and CI, locally `brew install tesseract`). Next: step 7 set of 20 documents.
-Week 2 goal: ingestion of PDF/DOCX, tables, OCR, metadata; 20 documents
-load without errors. Consider a README quickstart.
+installed in Dockerfile and CI, locally `brew install tesseract`). Step 7 done:
+20 documents in `data/samples` (origins in `data/README.md`, synthetic ones from
+`scripts/generate_samples.py`), one checked fact per file in
+`tests/ingestion/test_samples.py`.
+Week 2 done: 20 documents (MD, TXT, PDF, scans, DOCX) load without errors.
+Known issues: no README yet; a chunk from a short PDF may span many pages, so its
+page range is wide; very bad scans are indexed as garbage without an error.
+Next (week 3): hybrid search (vector + BM25), reranking, better citations, refusal.
